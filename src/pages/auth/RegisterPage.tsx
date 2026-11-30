@@ -10,9 +10,10 @@ export default function RegisterPage() {
   const { registerOrganizer } = useAuth();
   const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' });
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState('');
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError('');
     setSuccess('');
@@ -22,19 +23,21 @@ export default function RegisterPage() {
       return;
     }
 
-    const result = registerOrganizer({
+    setSaving(true);
+    const result = await registerOrganizer({
       name: form.name,
       email: form.email,
       password: form.password,
     });
 
+    setSaving(false);
     if (!result.success) {
       setError(result.message ?? 'Não foi possível cadastrar.');
       return;
     }
 
     setSuccess(result.message ?? 'Cadastro realizado com sucesso!');
-    setTimeout(() => navigate('/organizador/eventos'), 800);
+    navigate('/organizador/eventos');
   };
 
   return (
@@ -61,7 +64,7 @@ export default function RegisterPage() {
             {error && <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
             {success && <div className="rounded-xl border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">{success}</div>}
 
-            <Button type="submit" className="w-full">Cadastrar</Button>
+            <Button type="submit" className="w-full" disabled={saving}>Cadastrar</Button>
 
             <div className="text-center text-sm text-slate-600">
               Já tem conta? <Link to="/login" className="font-semibold text-brand-primary">Entrar</Link>

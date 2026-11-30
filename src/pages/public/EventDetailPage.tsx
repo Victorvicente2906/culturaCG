@@ -1,3 +1,4 @@
+import { isEventVisible } from '../../utils/date';
 import { ArrowLeft, CalendarDays, Clock3, MapPin, Ticket, ChevronRight } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { useEvents } from '../../contexts/EventsContext';
@@ -6,7 +7,7 @@ import { formatDateTime, formatPrice, getEventStatusLabel } from '../../utils/da
 export default function EventDetailPage() {
   const { id } = useParams();
   const { events, categories } = useEvents();
-  const event = events.find((item) => item.id === id);
+  const event = events.find((item) => item.id === id && isEventVisible(item));
 
   if (!event) {
     return <div className="mx-auto max-w-5xl px-4 py-16 text-center text-slate-600">Evento não encontrado.</div>;

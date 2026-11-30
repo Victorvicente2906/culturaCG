@@ -1,20 +1,17 @@
+import { useState } from 'react';
 import { ArrowRight, CalendarDays, ChevronRight, MapPin, Search, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useEvents } from '../../contexts/EventsContext';
 import { EventItem } from '../../types';
 import { formatDateTime, formatPrice, getEventStatusLabel, isEventVisible } from '../../utils/date';
 
-const categories = [
-  { id: 'show', label: 'Shows', icon: '🎵' },
-  { id: 'fair', label: 'Feiras', icon: '🛍️' },
-  { id: 'festival', label: 'Festivais', icon: '🎉' },
-  { id: 'exhibition', label: 'Exposições', icon: '🎨' },
-  { id: 'gastronomy', label: 'Gastronomia', icon: '🍽️' },
-  { id: 'other', label: 'Outros', icon: '✨' },
-];
+const categoryIcons: Record<string, string> = { Shows: '🎵', Feiras: '🛍️', Festivais: '🎉', Exposições: '🎨', Gastronomia: '🍽️', Outros: '✨' };
 
 export default function HomePage() {
   const { events, categories: categoriesOptions } = useEvents();
+  const [search, setSearch] = useState('');
+  const categories = categoriesOptions.filter(category => category.active);
+  const featured = events.find(isEventVisible);
 
   const weeklyEvents = events.filter((event) => {
     const visible = isEventVisible(event);
@@ -41,9 +38,9 @@ export default function HomePage() {
             <div className="flex flex-col gap-3 sm:flex-row">
               <div className="flex flex-1 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
                 <Search className="h-5 w-5 text-slate-400" />
-                <input placeholder="Pesquisar eventos" className="w-full bg-transparent text-sm outline-none placeholder:text-slate-400" />
+                <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Pesquisar eventos" className="w-full bg-transparent text-sm outline-none placeholder:text-slate-400" />
               </div>
-              <Link to="/agenda" className="inline-flex items-center justify-center rounded-2xl bg-brand-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-800">Buscar</Link>
+              <Link to={`/agenda?search=${encodeURIComponent(search)}`} className="inline-flex items-center justify-center rounded-2xl bg-brand-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-800">Buscar</Link>
             </div>
           </div>
 
@@ -57,8 +54,8 @@ export default function HomePage() {
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-primary">Próximos destaques</p>
               <div className="mt-2 flex items-center justify-between gap-3">
                 <div>
-                  <div className="font-bold text-slate-900">Festival Cultural do Cerrado</div>
-                  <div className="mt-1 text-sm text-slate-600">05 a 07 nov • Parque das Nações Indígenas</div>
+                  <div className="font-bold text-slate-900">{featured?.title ?? 'Confira a agenda cultural'}</div>
+                  <div className="mt-1 text-sm text-slate-600">{featured ? `${formatDateTime(featured.startDateTime)} • ${featured.venueName}` : 'Encontre eventos aprovados em Campo Grande'}</div>
                 </div>
                 <Link to="/agenda" className="rounded-xl bg-violet-100 p-2 text-brand-primary"><ChevronRight className="h-5 w-5" /></Link>
               </div>
@@ -78,8 +75,8 @@ export default function HomePage() {
               to={`/agenda?category=${category.id}`}
               className="rounded-3xl border border-slate-200 bg-white p-5 text-left shadow-soft transition hover:-translate-y-1 hover:border-violet-200"
             >
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-50 text-2xl">{category.icon}</div>
-              <div className="text-lg font-bold text-slate-900">{category.label}</div>
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-50 text-2xl">{categoryIcons[category.name] ?? '✨'}</div>
+              <div className="text-lg font-bold text-slate-900">{category.name}</div>
             </Link>
           ))}
         </div>

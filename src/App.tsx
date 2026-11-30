@@ -115,6 +115,7 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
+        <Route path="/admin/eventos/:id" element={<ProtectedRoute allowedRoles={['admin']}><CuratorEventDetailPage /></ProtectedRoute>} />
         <Route
           path="/admin/eventos"
           element={

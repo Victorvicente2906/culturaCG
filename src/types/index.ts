@@ -2,6 +2,7 @@ export type UserRole = 'admin' | 'curator' | 'organizer';
 export type EventStatus = 'pending' | 'approved' | 'rejected';
 
 export interface Category {
+  description?: string;
   id: string;
   name: string;
   active: boolean;
@@ -11,7 +12,6 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  password: string;
   role: UserRole;
   active: boolean;
 }

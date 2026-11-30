@@ -8,10 +8,11 @@ import Input from '../../components/ui/Input';
 export default function LoginPage() {
   const navigate = useNavigate();
   const { login, user } = useAuth();
-  const [email, setEmail] = useState('admin@agendaculturalcg.com');
-  const [password, setPassword] = useState('123456');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const redirectPath = useMemo(() => {
     if (!user) return '/login';
@@ -20,9 +21,12 @@ export default function LoginPage() {
     return '/organizador/eventos';
   }, [user]);
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    const result = login(email, password);
+    if (saving) return;
+    setSaving(true);
+    const result = await login(email, password);
+    setSaving(false);
     if (!result.success) {
       setError(result.message ?? 'Erro no login.');
       return;
@@ -74,19 +78,14 @@ export default function LoginPage() {
 
             {error && <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
 
-            <Button type="submit" className="w-full">Entrar</Button>
+            <Button type="submit" className="w-full" disabled={saving}>Entrar</Button>
 
             <div className="text-center text-sm text-slate-600">
               Não tem conta como organizador?{' '}
               <Link to="/cadastro" className="font-semibold text-brand-primary">Cadastre-se</Link>
             </div>
 
-            <div className="rounded-2xl bg-slate-100 p-4 text-sm text-slate-600">
-              <p className="font-semibold text-slate-800">Credenciais fictícias</p>
-              <p>Admin: admin@agendaculturalcg.com / 123456</p>
-              <p>Curador: curador@agendaculturalcg.com / 123456</p>
-              <p>Organizador: organizador@agendaculturalcg.com / 123456</p>
-            </div>
+
           </form>
         </div>
       </div>

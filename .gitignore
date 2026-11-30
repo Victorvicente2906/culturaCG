@@ -6,3 +6,9 @@ server/.env
 server/dev.db
 server/dev.db-journal
 server/prisma/*.db
+
+playwright-report/
+test-results/
+server/prisma/*.db-journal
+server/prisma/*.db-wal
+server/prisma/*.db-shm
