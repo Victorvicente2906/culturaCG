@@ -1,3 +1,4 @@
+import { errorMessage } from '../../services/api';
 import { FormEvent, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../../components/ui/Button';
@@ -27,10 +28,11 @@ export default function OrganizerNewEventPage() {
   const { categories, addEvent } = useEvents();
   const [form, setForm] = useState<EventFormValues>(initialForm);
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const availableCategories = useMemo(() => categories.filter((category) => category.active), [categories]);
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
 
     if (!form.title.trim() || !form.description.trim() || !form.categoryId || !form.startDateTime || !form.endDateTime || !form.venueName.trim() || !form.address.trim() || !form.images[0]?.trim()) {
@@ -61,13 +63,15 @@ export default function OrganizerNewEventPage() {
       isFree: form.isFree,
       ticketPrice: form.isFree ? 0 : Number(form.ticketPrice || 0),
       status: 'pending',
-      organizerId: user?.id ?? 'organizer-1',
+      organizerId: user!.id,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
 
-    addEvent(newEvent);
-    navigate('/organizador/eventos');
+    setSaving(true); setError('');
+    try { await addEvent(newEvent); navigate('/organizador/eventos'); }
+    catch (error) { setError(errorMessage(error)); }
+    finally { setSaving(false); }
   };
 
   return (
@@ -117,7 +121,7 @@ export default function OrganizerNewEventPage() {
         {error && <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
 
         <div className="flex justify-end">
-          <Button type="submit">Salvar evento</Button>
+          <Button type="submit" disabled={saving}>Salvar evento</Button>
         </div>
       </form>
     </div>

@@ -1,130 +1,51 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { mockUsers } from '../data/mockUsers';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { User, UserRole } from '../types';
+import { api, errorMessage } from '../services/api';
 
+type AuthResult = { success: boolean; message?: string };
 interface AuthContextValue {
   user: User | null;
-  login: (email: string, password: string) => { success: boolean; message?: string };
-  logout: () => void;
-  registerOrganizer: (payload: { name: string; email: string; password: string }) => { success: boolean; message?: string };
+  login: (email: string, password: string) => Promise<AuthResult>;
+  logout: () => Promise<void>;
+  registerOrganizer: (payload: { name: string; email: string; password: string }) => Promise<AuthResult>;
   isAuthenticated: boolean;
   isRole: (roles: UserRole | UserRole[]) => boolean;
 }
-
-const STORAGE_KEY = 'agenda-cultural-cg-auth';
-const USERS_KEY = 'agenda-cultural-cg-users';
-
-const getStoredUsers = (): User[] => {
-  const raw = localStorage.getItem(USERS_KEY);
-  if (!raw) {
-    localStorage.setItem(USERS_KEY, JSON.stringify(mockUsers));
-    return mockUsers;
-  }
-
-  try {
-    return JSON.parse(raw) as User[];
-  } catch {
-    localStorage.setItem(USERS_KEY, JSON.stringify(mockUsers));
-    return mockUsers;
-  }
-};
-
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  async function restore() {
+    setLoading(true); setError('');
+    try {
+      const response = await fetch(`${(import.meta.env.VITE_API_URL ?? '/api').replace(/\/$/, '')}/auth/me`, { credentials: 'include' });
+      if (response.status === 401) setUser(null);
+      else if (response.ok) setUser((await response.json()).user);
+      else throw new Error('Não foi possível verificar a sessão.');
+    } catch { setError('Não foi possível conectar à API. Inicie o servidor e tente novamente.'); }
+    finally { setLoading(false); }
+  }
   useEffect(() => {
-    const raw = localStorage.getItem(STORAGE_KEY);
-
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw) as User;
-        setUser(parsed);
-      } catch {
-        localStorage.removeItem(STORAGE_KEY);
-      }
-    }
+    void restore();
+    const expired = () => setUser(null);
+    window.addEventListener('agenda-session-expired', expired);
+    return () => window.removeEventListener('agenda-session-expired', expired);
   }, []);
-
-  useEffect(() => {
-    if (user) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
-    } else {
-      localStorage.removeItem(STORAGE_KEY);
-    }
-  }, [user]);
-
-  const login = (email: string, password: string) => {
-    const users = getStoredUsers();
-    const found = users.find(
-      (item) => item.email.toLowerCase() === email.toLowerCase() && item.password === password,
-    );
-
-    if (!found || !found.active) {
-      return { success: false, message: 'Credenciais inválidas.' };
-    }
-
-    setUser(found);
-    return { success: true };
+  const authenticate = async (path: string, payload: unknown): Promise<AuthResult> => {
+    try { const data = await api<{ user: User }>(path, { method: 'POST', body: JSON.stringify(payload) }); setUser(data.user); return { success: true }; }
+    catch (error) { return { success: false, message: errorMessage(error) }; }
   };
-
-  const logout = () => setUser(null);
-
-  const registerOrganizer = (payload: { name: string; email: string; password: string }) => {
-    const trimmedName = payload.name.trim();
-    const trimmedEmail = payload.email.trim().toLowerCase();
-
-    if (!trimmedName || !trimmedEmail || !payload.password.trim()) {
-      return { success: false, message: 'Preencha todos os campos.' };
-    }
-
-    const users = getStoredUsers();
-    const exists = users.some((item) => item.email.toLowerCase() === trimmedEmail);
-    if (exists) {
-      return { success: false, message: 'Este e-mail já está em uso.' };
-    }
-
-    const newOrganizer: User = {
-      id: `organizer-${Date.now()}`,
-      name: trimmedName,
-      email: trimmedEmail,
-      password: payload.password,
-      role: 'organizer',
-      active: true,
-    };
-
-    localStorage.setItem(USERS_KEY, JSON.stringify([...users, newOrganizer]));
-    setUser(newOrganizer);
-    return { success: true, message: 'Cadastro realizado com sucesso.' };
+  const logout = async () => {
+    try { await api('/auth/logout', { method: 'POST' }); setUser(null); }
+    catch (error) { setError(errorMessage(error)); }
   };
-
-  const isRole = (roles: UserRole | UserRole[]) => {
-    const allowed = Array.isArray(roles) ? roles : [roles];
-    return !!user && allowed.includes(user.role);
-  };
-
-  const value = useMemo<AuthContextValue>(
-    () => ({
-      user,
-      login,
-      logout,
-      registerOrganizer,
-      isAuthenticated: !!user,
-      isRole,
-    }),
-    [user],
-  );
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  if (loading) return <div role="status" className="p-10 text-center">Verificando sessão...</div>;
+  if (error) return <div role="alert" className="p-10 text-center"><p>{error}</p><button className="mt-4 text-brand-primary" onClick={() => void restore()}>Tentar novamente</button></div>;
+  return <AuthContext.Provider value={{ user, login: (email, password) => authenticate('/auth/login', { email, password }), registerOrganizer: payload => authenticate('/auth/register', payload), logout, isAuthenticated: !!user, isRole: roles => !!user && (Array.isArray(roles) ? roles : [roles]).includes(user.role) }}>{children}</AuthContext.Provider>;
 }
-
 export function useAuth() {
   const context = useContext(AuthContext);
-
-  if (!context) {
-    throw new Error('useAuth must be used within AuthProvider');
-  }
-
+  if (!context) throw new Error('useAuth must be used within AuthProvider');
   return context;
 }

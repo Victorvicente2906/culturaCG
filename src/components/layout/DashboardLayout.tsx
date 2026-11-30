@@ -29,8 +29,8 @@ export default function DashboardLayout() {
 
   const navItems = user ? sidebarMap[user.role] : [];
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/');
   };
 
