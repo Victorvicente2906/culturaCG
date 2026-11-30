@@ -144,8 +144,9 @@ Validação em 30/11/2026:
 - Edge headless: 2 testes aprovados, cobrindo cadastro → envio → reprovação → correção → aprovação → agenda/detalhes → logout e administração de categorias/curadores/dashboard.
 - O horário de edição foi conferido no fuso `America/Cuiaba`.
 
+Higiene do repositório: `node_modules/`, `dist/`, `*.tsbuildinfo` e as saídas geradas `vite.config.js`/`vite.config.d.ts` foram removidos apenas do índice do Git, em alteração separada. As cópias locais foram preservadas; fontes TypeScript e lockfiles continuam versionados. Em um clone novo, use os comandos de instalação/build acima para gerar dependências e artefatos.
+
 Pendências conhecidas:
 
 - `npm audit` ainda informa alertas no Vite 5/esbuild e nas dependências da CLI Prisma 6 (`@prisma/config`, `deepmerge-ts`, `effect`). As correções sugeridas exigem versões principais novas e devem ser tratadas em atualização própria. O alerta do Zod foi corrigido com Zod 4 e os testes foram repetidos.
-- `node_modules/`, `dist/` e arquivos de build já eram rastreados pelo Git antes desta etapa. `.gitignore` não os remove do índice. A limpeza deve ficar em commit separado usando remoção apenas do índice, preservando as cópias locais.
 - Publicação, revisão final com o responsável e eventual PR/merge continuam pendentes. Nenhum merge foi executado.

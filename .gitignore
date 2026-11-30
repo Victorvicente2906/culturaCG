@@ -12,3 +12,7 @@ test-results/
 server/prisma/*.db-journal
 server/prisma/*.db-wal
 server/prisma/*.db-shm
+
+# Configuracao Vite gerada pelo build TypeScript
+/vite.config.js
+/vite.config.d.ts
