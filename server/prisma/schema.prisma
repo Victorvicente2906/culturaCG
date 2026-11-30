@@ -1,0 +1,42 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+model User {
+  id String @id @default(cuid())
+  name String
+  email String @unique
+  passwordHash String
+  role String @default("organizer")
+  active Boolean @default(true)
+  events Event[]
+}
+model Category {
+  id String @id @default(cuid())
+  name String @unique
+  active Boolean @default(true)
+  events Event[]
+}
+model Event {
+  id String @id @default(cuid())
+  title String
+  description String
+  categoryId String
+  category Category @relation(fields: [categoryId], references: [id])
+  startDateTime DateTime
+  endDateTime DateTime
+  venueName String
+  address String
+  images String // JSON encoded string[] for SQLite
+  isFree Boolean
+  ticketPrice Float @default(0)
+  status String @default("pending")
+  rejectionReason String?
+  organizerId String
+  organizer User @relation(fields: [organizerId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
