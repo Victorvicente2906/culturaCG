@@ -1,3 +1,5 @@
+import { toLocalInput } from '../../utils/date';
+import { errorMessage } from '../../services/api';
 import { FormEvent, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Button from '../../components/ui/Button';
@@ -21,8 +23,8 @@ export default function OrganizerEditEventPage() {
       title: event.title,
       description: event.description,
       categoryId: event.categoryId,
-      startDateTime: new Date(event.startDateTime).toISOString().slice(0, 16),
-      endDateTime: new Date(event.endDateTime).toISOString().slice(0, 16),
+      startDateTime: toLocalInput(event.startDateTime),
+      endDateTime: toLocalInput(event.endDateTime),
       venueName: event.venueName,
       address: event.address,
       images: event.images,
@@ -45,10 +47,11 @@ export default function OrganizerEditEventPage() {
   });
 
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  if (!event || !initialForm) return <div className="text-center text-slate-600">Evento não encontrado.</div>;
+  if (!event || !initialForm || event.status !== 'rejected') return <div className="text-center text-slate-600">Evento não encontrado.</div>;
 
-  const handleSubmit = (eventForm: FormEvent) => {
+  const handleSubmit = async (eventForm: FormEvent) => {
     eventForm.preventDefault();
 
     if (!form.title.trim() || !form.description.trim() || !form.categoryId || !form.startDateTime || !form.endDateTime || !form.venueName.trim() || !form.address.trim() || !form.images[0]?.trim()) {
@@ -83,8 +86,10 @@ export default function OrganizerEditEventPage() {
       updatedAt: new Date().toISOString(),
     };
 
-    updateEvent(updated);
-    navigate('/organizador/eventos');
+    setSaving(true); setError('');
+    try { await updateEvent(updated); navigate('/organizador/eventos'); }
+    catch (error) { setError(errorMessage(error)); }
+    finally { setSaving(false); }
   };
 
   return (
@@ -134,7 +139,7 @@ export default function OrganizerEditEventPage() {
         {error && <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
 
         <div className="flex justify-end">
-          <Button type="submit">Reenviar para análise</Button>
+          <Button type="submit" disabled={saving}>Reenviar para análise</Button>
         </div>
       </form>
     </div>

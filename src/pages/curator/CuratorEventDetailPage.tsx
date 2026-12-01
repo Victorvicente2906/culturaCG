@@ -1,3 +1,5 @@
+import { errorMessage } from '../../services/api';
+import { useAuth } from '../../contexts/AuthContext';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useEvents } from '../../contexts/EventsContext';
@@ -6,6 +8,10 @@ import { formatDateTime } from '../../utils/date';
 
 export default function CuratorEventDetailPage() {
   const { id } = useParams();
+  const { user } = useAuth();
+  const backPath = user?.role === 'admin' ? '/admin/eventos' : '/curador/eventos';
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
   const navigate = useNavigate();
   const { events, categories, updateEvent } = useEvents();
   const event = events.find((item) => item.id === id);
@@ -16,21 +22,28 @@ export default function CuratorEventDetailPage() {
 
   const categoryName = categories.find((category) => category.id === event.categoryId)?.name ?? 'Outros';
 
-  const handleApprove = () => {
-    updateEvent({
+  const handleApprove = async () => {
+    if (saving) return;
+    setSaving(true); setError('');
+    try {
+    await updateEvent({
       ...event,
       status: 'approved',
       rejectionReason: undefined,
       updatedAt: new Date().toISOString(),
     });
-    navigate('/curador/eventos');
+    navigate(backPath);
+    } catch (error) { setError(errorMessage(error)); }
+    finally { setSaving(false); }
   };
 
-  const handleReject = () => {
+  const handleReject = async () => {
     const cleanReason = reason.trim();
-    if (!cleanReason) return;
+    if (!cleanReason || saving) return;
+    setSaving(true); setError('');
+    try {
 
-    updateEvent({
+    await updateEvent({
       ...event,
       status: 'rejected',
       rejectionReason: cleanReason,
@@ -38,12 +51,14 @@ export default function CuratorEventDetailPage() {
     });
     setShowModal(false);
     setReason('');
-    navigate('/curador/eventos');
+    navigate(backPath);
+    } catch (error) { setError(errorMessage(error)); }
+    finally { setSaving(false); }
   };
 
   return (
     <div className="space-y-6">
-      <Link to="/curador/eventos" className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700">Voltar</Link>
+      <Link to={backPath} className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700">Voltar</Link>
 
       <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-soft">
         <img src={event.images[0]} alt={event.title} className="h-72 w-full object-cover" />
@@ -62,9 +77,10 @@ export default function CuratorEventDetailPage() {
             <div className="rounded-2xl bg-slate-50 p-4"><div className="text-sm text-slate-500">Ingresso</div><div className="mt-2 font-semibold">{event.isFree ? 'Gratuito' : `R$ ${event.ticketPrice}`}</div></div>
           </div>
 
+          {error && <p role="alert" className="text-red-700">{error}</p>}
           <div className="flex flex-wrap gap-3">
-            <Button onClick={handleApprove}>Aprovar</Button>
-            <Button variant="danger" onClick={() => setShowModal(true)}>Reprovar</Button>
+            <Button disabled={saving || event.status !== 'pending'} onClick={handleApprove}>Aprovar</Button>
+            <Button disabled={saving || event.status !== 'pending'} variant="danger" onClick={() => setShowModal(true)}>Reprovar</Button>
           </div>
         </div>
       </div>
@@ -77,9 +93,10 @@ export default function CuratorEventDetailPage() {
               <span className="mb-2 block">Motivo da reprovação</span>
               <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={4} className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100" placeholder="Descreva o motivo..." />
             </label>
+            {error && <p role="alert" className="mt-3 text-red-700">{error}</p>}
             <div className="mt-6 flex justify-end gap-3">
               <Button variant="ghost" onClick={() => setShowModal(false)}>Cancelar</Button>
-              <Button variant="danger" onClick={handleReject} disabled={!reason.trim()}>Confirmar reprovação</Button>
+              <Button variant="danger" onClick={handleReject} disabled={saving || !reason.trim()}>Confirmar reprovação</Button>
             </div>
           </div>
         </div>

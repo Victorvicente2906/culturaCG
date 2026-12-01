@@ -1,7 +1,6 @@
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { CalendarDays, CheckCircle2, Clock3, Users } from 'lucide-react';
-import { mockEvents } from '../../data/mockEvents';
-import { mockUsers } from '../../data/mockUsers';
+import { api, errorMessage } from '../../services/api';
 
 const statCards = [
   { label: 'Eventos', key: 'events', icon: CalendarDays },
@@ -11,17 +10,18 @@ const statCards = [
 ] as const;
 
 export default function AdminDashboardPage() {
-  const data = useMemo(() => {
-    const storedEvents = JSON.parse(localStorage.getItem('agenda-cultural-cg-events') ?? JSON.stringify(mockEvents));
-    const storedUsers = JSON.parse(localStorage.getItem('agenda-cultural-cg-users') ?? JSON.stringify(mockUsers));
-
-    return {
-      events: storedEvents.length,
-      approved: storedEvents.filter((event: { status: string }) => event.status === 'approved').length,
-      pending: storedEvents.filter((event: { status: string }) => event.status === 'pending').length,
-      users: storedUsers.length,
-    };
-  }, []);
+  const [data, setData] = useState({ events: 0, approved: 0, pending: 0, users: 0 });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const load = async () => {
+    setLoading(true); setError('');
+    try { setData(await api<typeof data>('/admin/dashboard')); }
+    catch (error) { setError(errorMessage(error)); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { void load(); }, []);
+  if (loading) return <p role="status">Carregando painel...</p>;
+  if (error) return <div role="alert"><p>{error}</p><button onClick={() => void load()}>Tentar novamente</button></div>;
 
   return (
     <div className="space-y-8">

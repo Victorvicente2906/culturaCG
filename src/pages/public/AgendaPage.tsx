@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import EventFilters, { EventFiltersState } from '../../components/events/EventFilters';
 import EventGrid from '../../components/events/EventGrid';
 import { useEvents } from '../../contexts/EventsContext';
@@ -9,7 +9,8 @@ const initialFilters: EventFiltersState = { search: '', categoryId: '', date: ''
 
 export default function AgendaPage() {
   const { events, categories } = useEvents();
-  const [filters, setFilters] = useState<EventFiltersState>(initialFilters);
+  const [params] = useSearchParams();
+  const [filters, setFilters] = useState<EventFiltersState>({ ...initialFilters, categoryId: params.get('category') ?? '', search: params.get('search') ?? '' });
 
   const filteredEvents = useMemo(() => {
     return events.filter((event) => {
@@ -18,7 +19,7 @@ export default function AgendaPage() {
 
       const matchesName = !filters.search || event.title.toLowerCase().includes(filters.search.toLowerCase());
       const matchesCategory = !filters.categoryId || event.categoryId === filters.categoryId;
-      const matchesDate = !filters.date || new Date(event.startDateTime).toISOString().startsWith(new Date(filters.date).toISOString().slice(0, 10));
+      const matchesDate = !filters.date || new Date(event.startDateTime).toLocaleDateString('en-CA') === filters.date;
 
       return matchesName && matchesCategory && matchesDate;
     });

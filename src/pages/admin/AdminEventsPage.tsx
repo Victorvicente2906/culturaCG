@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useEvents } from '../../contexts/EventsContext';
 import Badge from '../../components/ui/Badge';
 
@@ -31,7 +32,7 @@ export default function AdminEventsPage() {
                                 const tone = event.status === 'approved' ? 'success' : event.status === 'rejected' ? 'danger' : 'warning';
                                 return (
                                     <tr key={event.id} className="border-t border-slate-200">
-                                        <td className="px-4 py-3 font-semibold text-slate-800">{event.title}</td>
+                                        <td className="px-4 py-3 font-semibold text-slate-800"><Link to={`/admin/eventos/${event.id}`}>{event.title}</Link></td>
                                         <td className="px-4 py-3 text-slate-600">{categoryName}</td>
                                         <td className="px-4 py-3"><Badge tone={tone}>
                                             {statusLabels[event.status]}

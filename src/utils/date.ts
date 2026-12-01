@@ -46,3 +46,8 @@ export function isEventVisible(event: { status: string; endDateTime: string }) {
 export function formatEventRange(start: string, end: string) {
   return `${formatDate(start)} • ${formatDate(end)}`;
 }
+
+export function toLocalInput(value: string) {
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
